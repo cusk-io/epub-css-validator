@@ -15,7 +15,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
-import { extractRules, getDefaultRules, validateCSS, formatJUnit, formatJUnitReport, formatJSON } from '../../lib/core.ts';
+import { extractRules, getDefaultRules, validateCSS, formatJUnit, formatJUnitReport, formatJSON, CALIBRE_CONFIG_REF, CALIBRE_CONFIG_URL } from '../../lib/core.ts';
 
 describe('extractRules', () => {
   it('should extract rules from Calibre config format', () => {
@@ -171,6 +171,18 @@ describe('getDefaultRules', () => {
     expect(rules['property-no-unknown']).toBe(true);
     expect(rules['block-no-empty']).toBe(true);
     expect(rules['selector-type-no-unknown']).toEqual([true, { ignore: ['custom-elements'] }]);
+  });
+});
+
+describe('Calibre config source', () => {
+  it('should fetch from the fixed release rather than master', () => {
+    // Calibre removed resources/stylelint.js from master (4c11cf3), so a
+    // master URL returns HTTP 404 and a fresh install cannot validate.
+    expect(CALIBRE_CONFIG_REF).toBe('v9.19.0');
+    expect(CALIBRE_CONFIG_URL).toBe(
+      `https://raw.githubusercontent.com/kovidgoyal/calibre/${CALIBRE_CONFIG_REF}/resources/stylelint.js`
+    );
+    expect(CALIBRE_CONFIG_URL).not.toContain('/master/');
   });
 });
 

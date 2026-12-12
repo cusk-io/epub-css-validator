@@ -4,7 +4,7 @@ This document provides hints and guidelines for AI coding agents working on this
 
 ## Project Overview
 
-EPUB CSS Validator is a Node.js command-line tool that validates CSS in EPUB files using Calibre's stylelint rules. It fetches Calibre's configuration from GitHub and uses it to validate CSS files. The project is written in TypeScript with full type definitions for library use.
+EPUB CSS Validator is a Node.js command-line tool that validates CSS in EPUB files using Calibre's stylelint rules. It fetches Calibre's configuration from a fixed Calibre release on GitHub and uses it to validate CSS files. The project is written in TypeScript with full type definitions for library use.
 
 ## Key Technical Details
 
@@ -56,6 +56,7 @@ EPUB CSS Validator is a Node.js command-line tool that validates CSS in EPUB fil
 - It must not be fooled by the `rules: rules` reference (no brace after the colon) or by braces inside strings/comments
 - Config is cached locally in `.cache/calibre-stylelint.js`
 - Config metadata stored in `.cache/cache-info.json`
+- The config is fetched from the fixed ref in `CALIBRE_CONFIG_REF` (`v9.19.0`), never from `master`: Calibre removed `resources/stylelint.js` from `master` in commit `4c11cf3` (2026-11-27), when Edit Book's CSS checks moved to the [kgcss](https://github.com/kovidgoyal/kgcss) linter, so `master` returns HTTP 404. `v9.19.0` is the last tag that ships the file, and kgcss uses the same stylelint rule ids, so the pinned config still matches Calibre's behaviour
 
 ### Testing
 - **Framework**: Vitest
@@ -67,8 +68,8 @@ EPUB CSS Validator is a Node.js command-line tool that validates CSS in EPUB fil
 
 ### Adding New Validation Rules
 1. Update Calibre config: `npm run update-config`
-2. Rules are automatically fetched from Calibre's GitHub
-3. No manual rule updates needed - they come from Calibre
+2. Rules come from the fixed Calibre release in `CALIBRE_CONFIG_REF`
+3. To move to a newer release, bump that ref only after checking the tag still ships `resources/stylelint.js`
 
 ### Modifying Output Formats
 - Text format: Handled in `displayErrors()` function in CLI
@@ -115,7 +116,8 @@ npm run build
 
 ### Config Management
 - Always check for cached config before fetching
-- Update cache info when fetching new config
+- Update cache info when fetching new config, recording `CALIBRE_CONFIG_REF` as the version
+- Fetch only from the fixed ref; never build the URL from `master`
 - Handle network errors when fetching from GitHub
 
 ### Library-Friendly Design
@@ -156,6 +158,7 @@ The `extractRules()` function is fragile - it parses Calibre's IIFE-wrapped conf
 - Check that rules are extracted correctly
 - Verify the tool still validates CSS properly
 - Run `npm test`: `tests/unit/validator.test.js` covers both upstream shapes (`rules: { ... }` and `var rules = { ... }`), decoy references and braces inside strings/comments
+- `tests/unit/validator.test.js` also asserts that `CALIBRE_CONFIG_URL` points at `CALIBRE_CONFIG_REF` rather than `master`; keep it that way, since `master` now returns HTTP 404
 - A silent fall back to `getDefaultRules()` means most rules stop being checked, so a clean result proves little - watch for the `Could not parse Calibre config` warning
 
 ### Don't Access Deprecated Properties
@@ -234,7 +237,9 @@ NODE_OPTIONS="--trace-deprecation" npm test
 
 ### Calibre
 - Repository: https://github.com/kovidgoyal/calibre
-- Config file: `resources/stylelint.js`
+- Config file: `resources/stylelint.js`, fetched from tag `v9.19.0`
+- The file was removed from `master` in commit `4c11cf3` (2026-11-27); `v9.19.0` is the last tag that ships it
+- Replacement linter: https://github.com/kovidgoyal/kgcss (same stylelint rule ids)
 - License: GPLv3
 - Author: Kovid Goyal
 
@@ -256,14 +261,14 @@ NODE_OPTIONS="--trace-deprecation" npm test
 
 ## Performance Considerations
 
-- Config is cached locally to avoid repeated GitHub API calls
+- Config is cached locally to avoid repeated downloads from GitHub
 - EPUB files are extracted and validated in memory
 - Temporary CSS files are cleaned up after validation
 - Use async/await for all I/O operations
 
 ## Security Considerations
 
-- Config is fetched from GitHub over HTTPS
+- Config is fetched from a fixed Calibre release over HTTPS
 - Temporary files are created in `.cache` directory
 - No user input is executed as code (except trusted Calibre config)
 - File paths are validated before processing

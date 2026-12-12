@@ -57,7 +57,23 @@ export function findPackageRoot(startDir: string = __dirname): string {
 }
 
 const CALIBRE_REPO = 'kovidgoyal/calibre';
+
+/**
+ * Calibre's `resources/stylelint.js` was removed from `master` in commit
+ * 4c11cf3 (2026-11-27), when Edit Book's CSS checks moved to the kgcss linter
+ * (https://github.com/kovidgoyal/kgcss). `v9.19.0` is the last tag that ships
+ * the file, so the config is fetched from that fixed ref instead of `master`,
+ * which now returns HTTP 404. kgcss uses the same stylelint rule ids, so the
+ * pinned config still describes Calibre's CSS policy.
+ */
+export const CALIBRE_CONFIG_REF = 'v9.19.0';
 const CONFIG_PATH = 'resources/stylelint.js';
+
+/**
+ * Fixed URL of Calibre's stylelint config
+ */
+export const CALIBRE_CONFIG_URL =
+  `https://raw.githubusercontent.com/${CALIBRE_REPO}/${CALIBRE_CONFIG_REF}/${CONFIG_PATH}`;
 
 /**
  * Cache directory for Calibre's config.
@@ -96,12 +112,28 @@ export interface StylelintRules {
 }
 
 /**
- * Fetch Calibre's stylelint config from GitHub
+ * Fetch Calibre's stylelint config from the fixed release on GitHub
  */
 export async function fetchCalibreConfig(): Promise<string> {
-  const url = `https://raw.githubusercontent.com/${CALIBRE_REPO}/master/${CONFIG_PATH}`;
-  const response = await axios.get(url);
-  return response.data;
+  try {
+    const response = await axios.get(CALIBRE_CONFIG_URL, {
+      responseType: 'text',
+      timeout: 20000
+    });
+
+    if (typeof response.data !== 'string' || response.data.trim() === '') {
+      throw new Error('the response was empty');
+    }
+
+    return response.data;
+  } catch (error) {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    throw new Error(
+      `Could not download Calibre's stylelint config from ${CALIBRE_CONFIG_URL}` +
+      (status ? ` (HTTP ${status})` : '') +
+      '. Check your network connection, or pass --config with a local config file.'
+    );
+  }
 }
 
 /**
@@ -141,25 +173,13 @@ export async function updateConfig(): Promise<string> {
 
   // Save cache info with version
   const info: CacheInfo = {
-    version: await getLatestCalibreVersion(),
+    version: CALIBRE_CONFIG_REF,
     cachedAt: new Date().toISOString(),
     path: CACHE_FILE
   };
   await fs.writeFile(CACHE_INFO_FILE, JSON.stringify(info, null, 2));
 
   return config;
-}
-
-/**
- * Get latest Calibre version from GitHub API
- */
-export async function getLatestCalibreVersion(): Promise<string> {
-  try {
-    const response = await axios.get(`https://api.github.com/repos/${CALIBRE_REPO}/commits/master`);
-    return response.data.sha.substring(0, 7);
-  } catch (error) {
-    return 'unknown';
-  }
 }
 
 /**

@@ -31,6 +31,7 @@ import {
   formatJSON,
   formatJUnitReport,
   findPackageRoot,
+  CALIBRE_CONFIG_REF,
   type ValidationOptions,
   type ValidationResult
 } from '../lib/core.js';
@@ -69,7 +70,7 @@ program
     try {
       // Handle --update-config flag
       if (options.updateConfig) {
-        console.log(chalk.blue('Updating Calibre stylelint config...'));
+        console.log(chalk.blue(`Updating Calibre stylelint config (${CALIBRE_CONFIG_REF})...`));
         await updateConfig();
         console.log(chalk.green('✓ Config updated successfully'));
         return;

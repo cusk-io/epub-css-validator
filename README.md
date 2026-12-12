@@ -6,7 +6,7 @@ A command-line tool to validate CSS in EPUB files using the same [stylelint](htt
 
 ## Features
 
-- ✅ Automatically fetches and updates Calibre stylelint rules from GitHub
+- ✅ Downloads Calibre stylelint rules from a fixed Calibre release and caches them
 - ✅ Validates CSS files or EPUB files (directory validation is in the library API)
 - ✅ Multiple output formats (text, JSON, JUnit XML)
 - ✅ Custom configuration support
@@ -37,8 +37,8 @@ npx epub-css-validator book.epub
 npx epub-css-validator stylesheet.css
 npx epub-css-validator book.epub
 
-# Calibre's rules are fetched and cached automatically on first run.
-# Refresh them at any time with:
+# Calibre's rules are fetched from the fixed v9.19.0 release and cached
+# automatically on first run. Refresh the cache at any time with:
 npx epub-css-validator --update-config
 ```
 
@@ -57,7 +57,7 @@ npx epub-css-validator stylesheet.css
 
 # Options
 -f, --format <format>    Output: text, json, junit (default: text)
--u, --update-config      Refresh Calibre's config from GitHub
+-u, --update-config      Refresh Calibre's config (v9.19.0) from GitHub
 -c, --config <path>      Use custom config file
 -v, --verbose            Print stack traces when a run fails
 --cache-info             Show cached config info
@@ -150,11 +150,11 @@ Uses the same stylelint configuration as Calibre's Edit Book tool, including:
 - `function-no-unknown` - Unknown CSS functions
 - `unit-no-unknown` - Unknown CSS units
 
-See [Calibre's stylelint.js](https://github.com/kovidgoyal/calibre/blob/master/resources/stylelint.js) for the complete list.
+See [Calibre's stylelint.js](https://github.com/kovidgoyal/calibre/blob/v9.19.0/resources/stylelint.js) for the complete list. The rules are pinned to Calibre v9.19.0, the last release that ships this file, so results stay reproducible.
 
 ## How It Works
 
-1. Fetches Calibre's `stylelint.js` from GitHub and caches it locally
+1. Fetches Calibre's `stylelint.js` (v9.19.0) from GitHub and caches it locally
 2. Extracts rules from Calibre's JavaScript configuration
 3. Validates CSS files using stylelint
 4. For EPUB files, extracts and validates all CSS files
@@ -236,7 +236,7 @@ Calibre's rules are cached next to the installed package, and
 `epub-css-validator --cache-info` prints the exact path. If GitHub is
 unreachable, place a copy there manually:
 
-1. Download from <https://github.com/kovidgoyal/calibre/blob/master/resources/stylelint.js>
+1. Download from <https://github.com/kovidgoyal/calibre/blob/v9.19.0/resources/stylelint.js>
 2. Save it in the directory printed by `--cache-info` as `calibre-stylelint.js`
 3. Create `cache-info.json` in the same directory: `{"version":"manual","cachedAt":"2024-01-01T00:00:00.000Z","path":"calibre-stylelint.js"}`
 
